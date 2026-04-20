@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Avance de Ventas — Abril 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f0efe8;color:#1a1a18;min-height:100vh;padding:24px 20px;}
+.container{max-width:1060px;margin:0 auto;}
+
+.header{padding-bottom:16px;border-bottom:1px solid #d8d7d0;margin-bottom:20px;display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;}
+.header h1{font-size:22px;font-weight:600;color:#1a1a18;}
+.header p{font-size:13px;color:#666;margin-top:3px;}
+
+.controls{background:#fff;border:1px solid #e0dfd8;border-radius:12px;padding:14px 18px;margin-bottom:18px;display:flex;align-items:center;gap:20px;flex-wrap:wrap;}
+.ctrl-group{display:flex;align-items:center;gap:8px;}
+.ctrl-group label{font-size:13px;color:#555;font-weight:500;white-space:nowrap;}
+.ctrl-group select,.ctrl-group input[type=date]{font-size:13px;padding:6px 10px;border:1px solid #ccc;border-radius:7px;background:#fafaf8;color:#1a1a18;cursor:pointer;}
+.ctrl-group select:focus,.ctrl-group input:focus{outline:none;border-color:#639922;}
+#dateInfo{font-size:13px;color:#555;margin-left:auto;}
+#dateInfo strong{color:#1a1a18;font-weight:600;}
+
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px;}
+@media(max-width:600px){.metrics{grid-template-columns:repeat(2,1fr);}}
+.metric{background:#fff;border:1px solid #e0dfd8;border-radius:10px;padding:14px 16px;}
+.metric-label{font-size:11px;color:#888;margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em;}
+.metric-value{font-size:24px;font-weight:600;color:#1a1a18;line-height:1.1;}
+.metric-sub{font-size:12px;color:#888;margin-top:4px;}
+
+.card{background:#fff;border:1px solid #e0dfd8;border-radius:12px;padding:18px 20px;margin-bottom:18px;}
+.section-title{font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:.06em;margin-bottom:14px;}
+
+/* Table */
+.tbl-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+thead th{font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:.04em;padding:8px 10px;border-bottom:1px solid #e8e7e0;text-align:right;white-space:nowrap;}
+thead th:first-child,thead th:nth-child(2){text-align:left;}
+tbody td{padding:7px 10px;border-bottom:.5px solid #f0efe8;color:#1a1a18;text-align:right;white-space:nowrap;}
+tbody td:first-child{text-align:left;font-size:11px;color:#888;font-weight:600;vertical-align:middle;}
+tbody td:nth-child(2){text-align:left;}
+tr.sub-row td{background:#f8f7f3;}
+tr.sub-row td:nth-child(2){font-weight:600;color:#1a1a18;}
+tr.total-row td{font-weight:700;font-size:13px;border-top:1.5px solid #d0cfc8;background:#f5f4f0;}
+tr.cat-header td{background:#1a1a18;color:#fff;font-weight:600;font-size:12px;padding:6px 10px;}
+.badge{display:inline-block;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:600;}
+
+/* Charts */
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px;}
+@media(max-width:640px){.charts-row{grid-template-columns:1fr;}}
+
+footer{text-align:center;font-size:12px;color:#aaa;margin-top:28px;padding-top:14px;border-top:1px solid #e0dfd8;}
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="header">
+  <div>
+    <h1>Avance de Ventas — Abril 2026</h1>
+    <p>Presupuesto vs real · Filtrá por vendedor y canal</p>
+  </div>
+</div>
+
+<div class="controls">
+  <div class="ctrl-group">
+    <label for="fechaVenta">Ventas al:</label>
+    <input type="date" id="fechaVenta" value="2026-04-17" min="2026-04-01" max="2026-04-30">
+  </div>
+  <div class="ctrl-group">
+    <label for="filtroVendedor">Vendedor:</label>
+    <select id="filtroVendedor">
+      <option value="TODOS">Todos</option>
+    </select>
+  </div>
+  <div class="ctrl-group">
+    <label for="filtroCanal">Canal:</label>
+    <select id="filtroCanal">
+      <option value="TODOS">Todos</option>
+    </select>
+  </div>
+  <div id="dateInfo"></div>
+</div>
+
+<div class="metrics" id="metrics-total"></div>
+
+<div class="card">
+  <div class="section-title" id="tabla-titulo">Avance por categoría y familia — KG</div>
+  <div class="tbl-wrap">
+    <table id="tabla-general">
+      <thead>
+        <tr>
+          <th>Categoría</th>
+          <th>Familia</th>
+          <th>Presu total</th>
+          <th>Presu al día</th>
+          <th>Venta real</th>
+          <th>% al día</th>
+          <th>Falta para presu</th>
+        </tr>
+      </thead>
+      <tbody id="tabla-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="charts-row">
+  <div class="card" style="margin-bottom:0">
+    <div class="section-title">KG por familia (real vs presu al día)</div>
+    <div style="position:relative;width:100%;height:300px;">
+      <canvas id="chartFamilias" role="img" aria-label="KG real vs presupuesto al día por familia">KG por familia.</canvas>
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:0">
+    <div class="section-title">Participación real por categoría</div>
+    <div style="position:relative;width:100%;height:300px;">
+      <canvas id="chartDonut" role="img" aria-label="Participación real por categoría">Participación por categoría.</canvas>
+    </div>
+  </div>
+</div>
+
+<footer>Generado con datos de Presupuesto de Ventas 2026 · Abril · Actualizado al <span id="footer-fecha"></span></footer>
+</div>
+
+<script>
+const RAW = [{"vendedor":"Alberto Sukiassian","rubro":"TENTACI\u00d3N","familia":"CHOCOLATEIndividual","familia_label":"Chocolate individual","canal":"DISTRIBUIDOR","kg_presu":0.0,"kg_real":6.8,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"TENTACI\u00d3N","familia":"CHOCOLATEIndividual","familia_label":"Chocolate individual","canal":"MAYORISTA","kg_presu":0.0,"kg_real":20.4,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"TENTACI\u00d3N","familia":"CHOCOLATEIndividual","familia_label":"Chocolate individual","canal":"SPM","kg_presu":280.0,"kg_real":6.8,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"MAN\u00cd","familia":"CROCANTEIndividual","familia_label":"Crocante individual","canal":"DISTRIBUIDOR","kg_presu":1895.9,"kg_real":132.6,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"MAN\u00cd","familia":"CROCANTEIndividual","familia_label":"Crocante individual","canal":"MAYORISTA","kg_presu":686.4,"kg_real":95.2,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"MAN\u00cd","familia":"CROCANTEIndividual","familia_label":"Crocante individual","canal":"SPM","kg_presu":320.2,"kg_real":34.0,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"MAN\u00cd","familia":"FRITOFamiliar","familia_label":"Frito familiar","canal":"DISTRIBUIDOR","kg_presu":92.9,"kg_real":360.0,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"MAN\u00cd","familia":"FRITOFamiliar","familia_label":"Frito familiar","canal":"MAYORISTA","kg_presu":0.0,"kg_real":25.2,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"MAN\u00cd","familia":"FRITOFamiliar","familia_label":"Frito familiar","canal":"SPM","kg_presu":923.8,"kg_real":82.2,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"MAN\u00cd","familia":"FRITOIndividual","familia_label":"Frito individual","canal":"DISTRIBUIDOR","kg_presu":2005.1,"kg_real":289.8,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"MAN\u00cd","familia":"FRITOIndividual","familia_label":"Frito individual","canal":"MAYORISTA","kg_presu":0.0,"kg_real":25.2,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"MAN\u00cd","familia":"FRITOIndividual","familia_label":"Frito individual","canal":"SPM","kg_presu":667.2,"kg_real":54.6,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"CEREALES","familia":"GRANOLAFamiliar","familia_label":"Granola familiar","canal":"DISTRIBUIDOR","kg_presu":985.5,"kg_real":254.0,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"CEREALES","familia":"GRANOLAFamiliar","familia_label":"Granola familiar","canal":"MAYORISTA","kg_presu":0.0,"kg_real":414.1,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"CEREALES","familia":"GRANOLAFamiliar","familia_label":"Granola familiar","canal":"SPM","kg_presu":718.5,"kg_real":118.3,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"CEREALES","familia":"GRANOLAFamiliar","familia_label":"Granola familiar","canal":"TRADICIONAL","kg_presu":66.8,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"CEREALES","familia":"GRANOLAINDIVIDUAL","familia_label":"Granola individual","canal":"DISTRIBUIDOR","kg_presu":0.0,"kg_real":9.8,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"CEREALES","familia":"GRANOLAINDIVIDUAL","familia_label":"Granola individual","canal":"SPM","kg_presu":17.6,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"UNTABLES","familia":"MANTEQUILLAIndividual","familia_label":"Mantequilla individual","canal":"DISTRIBUIDOR","kg_presu":115.3,"kg_real":36.6,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"UNTABLES","familia":"MANTEQUILLAIndividual","familia_label":"Mantequilla individual","canal":"MAYORISTA","kg_presu":0.0,"kg_real":18.3,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"UNTABLES","familia":"MANTEQUILLAIndividual","familia_label":"Mantequilla individual","canal":"SPM","kg_presu":106.1,"kg_real":22.0,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"UNTABLES","familia":"MANTEQUILLAIndividual","familia_label":"Mantequilla individual","canal":"TRADICIONAL","kg_presu":146.4,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"NUECES Y SEMILLAS","familia":"MIXIndividual","familia_label":"Mix individual","canal":"DISTRIBUIDOR","kg_presu":6.8,"kg_real":30.0,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"NUECES Y SEMILLAS","familia":"MIXIndividual","familia_label":"Mix individual","canal":"SPM","kg_presu":65.3,"kg_real":27.2,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"UNTABLES","familia":"PASTAFamiliar","familia_label":"Pasta familiar","canal":"DISTRIBUIDOR","kg_presu":118.4,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"UNTABLES","familia":"PASTAFamiliar","familia_label":"Pasta familiar","canal":"MAYORISTA","kg_presu":87.7,"kg_real":105.8,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"UNTABLES","familia":"PASTAFamiliar","familia_label":"Pasta familiar","canal":"SPM","kg_presu":112.9,"kg_real":10.1,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"UNTABLES","familia":"PASTAIndividual","familia_label":"Pasta individual","canal":"DIRECTOS","kg_presu":7.3,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"UNTABLES","familia":"PASTAIndividual","familia_label":"Pasta individual","canal":"DISTRIBUIDOR","kg_presu":483.0,"kg_real":91.5,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"UNTABLES","familia":"PASTAIndividual","familia_label":"Pasta individual","canal":"MAYORISTA","kg_presu":3.7,"kg_real":157.4,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"UNTABLES","familia":"PASTAIndividual","familia_label":"Pasta individual","canal":"SPM","kg_presu":353.2,"kg_real":32.9,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"MAN\u00cd","familia":"SABORIZADOSIndividual","familia_label":"Saborizados individual","canal":"DISTRIBUIDOR","kg_presu":1123.1,"kg_real":108.8,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"MAN\u00cd","familia":"SABORIZADOSIndividual","familia_label":"Saborizados individual","canal":"MAYORISTA","kg_presu":0.0,"kg_real":51.0,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"MAN\u00cd","familia":"SABORIZADOSIndividual","familia_label":"Saborizados individual","canal":"SPM","kg_presu":521.4,"kg_real":81.6,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"MAN\u00cd","familia":"TOSTADOFamiliar","familia_label":"Tostado familiar","canal":"DISTRIBUIDOR","kg_presu":26.6,"kg_real":62.4,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"MAN\u00cd","familia":"TOSTADOFamiliar","familia_label":"Tostado familiar","canal":"MAYORISTA","kg_presu":0.0,"kg_real":16.8,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"MAN\u00cd","familia":"TOSTADOFamiliar","familia_label":"Tostado familiar","canal":"SPM","kg_presu":264.6,"kg_real":58.8,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"MAN\u00cd","familia":"TOSTADOIndividual","familia_label":"Tostado individual","canal":"DISTRIBUIDOR","kg_presu":511.7,"kg_real":185.1,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"MAN\u00cd","familia":"TOSTADOIndividual","familia_label":"Tostado individual","canal":"MAYORISTA","kg_presu":37.6,"kg_real":58.3,"kg_mmaa":0.0},{"vendedor":"Alberto Sukiassian","rubro":"MAN\u00cd","familia":"TOSTADOIndividual","familia_label":"Tostado individual","canal":"SPM","kg_presu":822.4,"kg_real":128.9,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"TENTACI\u00d3N","familia":"CHOCOLATEIndividual","familia_label":"Chocolate individual","canal":"DISTRIBUIDOR","kg_presu":0.0,"kg_real":146.2,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"TENTACI\u00d3N","familia":"CHOCOLATEIndividual","familia_label":"Chocolate individual","canal":"MAYORISTA","kg_presu":30.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"TENTACI\u00d3N","familia":"CHOCOLATEIndividual","familia_label":"Chocolate individual","canal":"SPM","kg_presu":30.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"MAN\u00cd","familia":"CROCANTEIndividual","familia_label":"Crocante individual","canal":"B2B","kg_presu":100.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"MAN\u00cd","familia":"CROCANTEIndividual","familia_label":"Crocante individual","canal":"DIGITAL","kg_presu":820.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"MAN\u00cd","familia":"CROCANTEIndividual","familia_label":"Crocante individual","canal":"DISTRIBUIDOR","kg_presu":281.0,"kg_real":425.0,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"MAN\u00cd","familia":"CROCANTEIndividual","familia_label":"Crocante individual","canal":"MAYORISTA","kg_presu":718.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"MAN\u00cd","familia":"CROCANTEIndividual","familia_label":"Crocante individual","canal":"SPM","kg_presu":1261.0,"kg_real":78.2,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"MAN\u00cd","familia":"FRITOFamiliar","familia_label":"Frito familiar","canal":"DIGITAL","kg_presu":3000.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"MAN\u00cd","familia":"FRITOFamiliar","familia_label":"Frito familiar","canal":"DIRECTOS","kg_presu":200.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"MAN\u00cd","familia":"FRITOFamiliar","familia_label":"Frito familiar","canal":"DISTRIBUIDOR","kg_presu":3440.0,"kg_real":168.0,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"MAN\u00cd","familia":"FRITOFamiliar","familia_label":"Frito familiar","canal":"MAYORISTA","kg_presu":0.0,"kg_real":-4.8,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"MAN\u00cd","familia":"FRITOFamiliar","familia_label":"Frito familiar","canal":"SPM","kg_presu":2380.0,"kg_real":55.8,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"MAN\u00cd","familia":"FRITOIndividual","familia_label":"Frito individual","canal":"DIGITAL","kg_presu":300.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"MAN\u00cd","familia":"FRITOIndividual","familia_label":"Frito individual","canal":"DIRECTOS","kg_presu":500.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"MAN\u00cd","familia":"FRITOIndividual","familia_label":"Frito individual","canal":"DISTRIBUIDOR","kg_presu":410.0,"kg_real":67.2,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"MAN\u00cd","familia":"FRITOIndividual","familia_label":"Frito individual","canal":"MAYORISTA","kg_presu":306.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"MAN\u00cd","familia":"FRITOIndividual","familia_label":"Frito individual","canal":"SPM","kg_presu":597.0,"kg_real":54.6,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"CEREALES","familia":"GRANOLAFamiliar","familia_label":"Granola familiar","canal":"DIGITAL","kg_presu":600.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"CEREALES","familia":"GRANOLAFamiliar","familia_label":"Granola familiar","canal":"DIRECTOS","kg_presu":600.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"CEREALES","familia":"GRANOLAFamiliar","familia_label":"Granola familiar","canal":"DISTRIBUIDOR","kg_presu":430.0,"kg_real":640.3,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"CEREALES","familia":"GRANOLAFamiliar","familia_label":"Granola familiar","canal":"MAYORISTA","kg_presu":406.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"CEREALES","familia":"GRANOLAFamiliar","familia_label":"Granola familiar","canal":"SPM","kg_presu":1997.0,"kg_real":62.6,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"CEREALES","familia":"GRANOLAINDIVIDUAL","familia_label":"Granola individual","canal":"MAYORISTA","kg_presu":10.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"UNTABLES","familia":"MANTEQUILLAIndividual","familia_label":"Mantequilla individual","canal":"DISTRIBUIDOR","kg_presu":150.0,"kg_real":36.6,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"UNTABLES","familia":"MANTEQUILLAIndividual","familia_label":"Mantequilla individual","canal":"MAYORISTA","kg_presu":98.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"UNTABLES","familia":"MANTEQUILLAIndividual","familia_label":"Mantequilla individual","canal":"SPM","kg_presu":459.0,"kg_real":11.0,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"NUECES Y SEMILLAS","familia":"MIXIndividual","familia_label":"Mix individual","canal":"DISTRIBUIDOR","kg_presu":0.0,"kg_real":136.0,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"NUECES Y SEMILLAS","familia":"MIXIndividual","familia_label":"Mix individual","canal":"SPM","kg_presu":50.0,"kg_real":27.2,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"UNTABLES","familia":"PASTAFamiliar","familia_label":"Pasta familiar","canal":"DISTRIBUIDOR","kg_presu":800.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"UNTABLES","familia":"PASTAFamiliar","familia_label":"Pasta familiar","canal":"SPM","kg_presu":0.0,"kg_real":40.3,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"UNTABLES","familia":"PASTAIndividual","familia_label":"Pasta individual","canal":"DIGITAL","kg_presu":400.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"UNTABLES","familia":"PASTAIndividual","familia_label":"Pasta individual","canal":"DISTRIBUIDOR","kg_presu":400.0,"kg_real":256.2,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"UNTABLES","familia":"PASTAIndividual","familia_label":"Pasta individual","canal":"MAYORISTA","kg_presu":448.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"UNTABLES","familia":"PASTAIndividual","familia_label":"Pasta individual","canal":"SPM","kg_presu":1115.0,"kg_real":58.6,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"MAN\u00cd","familia":"SABORIZADOSIndividual","familia_label":"Saborizados individual","canal":"DISTRIBUIDOR","kg_presu":330.0,"kg_real":153.0,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"MAN\u00cd","familia":"SABORIZADOSIndividual","familia_label":"Saborizados individual","canal":"MAYORISTA","kg_presu":152.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"MAN\u00cd","familia":"SABORIZADOSIndividual","familia_label":"Saborizados individual","canal":"SPM","kg_presu":764.0,"kg_real":47.6,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"MAN\u00cd","familia":"TOSTADOFamiliar","familia_label":"Tostado familiar","canal":"DIGITAL","kg_presu":200.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"MAN\u00cd","familia":"TOSTADOFamiliar","familia_label":"Tostado familiar","canal":"DIRECTOS","kg_presu":1000.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"MAN\u00cd","familia":"TOSTADOFamiliar","familia_label":"Tostado familiar","canal":"DISTRIBUIDOR","kg_presu":1110.0,"kg_real":126.0,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"MAN\u00cd","familia":"TOSTADOFamiliar","familia_label":"Tostado familiar","canal":"MAYORISTA","kg_presu":500.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"MAN\u00cd","familia":"TOSTADOFamiliar","familia_label":"Tostado familiar","canal":"SPM","kg_presu":1080.0,"kg_real":16.8,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"MAN\u00cd","familia":"TOSTADOIndividual","familia_label":"Tostado individual","canal":"DIGITAL","kg_presu":600.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"MAN\u00cd","familia":"TOSTADOIndividual","familia_label":"Tostado individual","canal":"DIRECTOS","kg_presu":400.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"MAN\u00cd","familia":"TOSTADOIndividual","familia_label":"Tostado individual","canal":"DISTRIBUIDOR","kg_presu":600.0,"kg_real":277.9,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"MAN\u00cd","familia":"TOSTADOIndividual","familia_label":"Tostado individual","canal":"MAYORISTA","kg_presu":376.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Alfredo Cardozo","rubro":"MAN\u00cd","familia":"TOSTADOIndividual","familia_label":"Tostado individual","canal":"SPM","kg_presu":1147.0,"kg_real":119.3,"kg_mmaa":0.0},{"vendedor":"Christian Chiselino","rubro":"TENTACI\u00d3N","familia":"CHOCOLATEIndividual","familia_label":"Chocolate individual","canal":"DISTRIBUIDOR","kg_presu":45.7,"kg_real":20.4,"kg_mmaa":0.0},{"vendedor":"Christian Chiselino","rubro":"TENTACI\u00d3N","familia":"CHOCOLATEIndividual","familia_label":"Chocolate individual","canal":"SPM","kg_presu":106.6,"kg_real":3.4,"kg_mmaa":0.0},{"vendedor":"Christian Chiselino","rubro":"MAN\u00cd","familia":"CROCANTEIndividual","familia_label":"Crocante individual","canal":"DISTRIBUIDOR","kg_presu":700.8,"kg_real":105.4,"kg_mmaa":0.0},{"vendedor":"Christian Chiselino","rubro":"MAN\u00cd","familia":"CROCANTEIndividual","familia_label":"Crocante individual","canal":"SPM","kg_presu":186.6,"kg_real":299.2,"kg_mmaa":0.0},{"vendedor":"Christian Chiselino","rubro":"MAN\u00cd","familia":"FRITOFamiliar","familia_label":"Frito familiar","canal":"DISTRIBUIDOR","kg_presu":568.5,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Christian Chiselino","rubro":"MAN\u00cd","familia":"FRITOFamiliar","familia_label":"Frito familiar","canal":"MAYORISTA","kg_presu":665.3,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Christian Chiselino","rubro":"MAN\u00cd","familia":"FRITOFamiliar","familia_label":"Frito familiar","canal":"SPM","kg_presu":1726.4,"kg_real":2562.0,"kg_mmaa":0.0},{"vendedor":"Christian Chiselino","rubro":"MAN\u00cd","familia":"FRITOIndividual","familia_label":"Frito individual","canal":"DISTRIBUIDOR","kg_presu":745.0,"kg_real":173.9,"kg_mmaa":0.0},{"vendedor":"Christian Chiselino","rubro":"MAN\u00cd","familia":"FRITOIndividual","familia_label":"Frito individual","canal":"SPM","kg_presu":334.0,"kg_real":525.0,"kg_mmaa":0.0},{"vendedor":"Christian Chiselino","rubro":"CEREALES","familia":"GRANOLAFamiliar","familia_label":"Granola familiar","canal":"DISTRIBUIDOR","kg_presu":677.4,"kg_real":313.2,"kg_mmaa":0.0},{"vendedor":"Christian Chiselino","rubro":"CEREALES","familia":"GRANOLAFamiliar","familia_label":"Granola familiar","canal":"MAYORISTA","kg_presu":451.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Christian Chiselino","rubro":"CEREALES","familia":"GRANOLAFamiliar","familia_label":"Granola familiar","canal":"SPM","kg_presu":1094.1,"kg_real":1802.6,"kg_mmaa":0.0},{"vendedor":"Christian Chiselino","rubro":"UNTABLES","familia":"MANTEQUILLAIndividual","familia_label":"Mantequilla individual","canal":"DISTRIBUIDOR","kg_presu":247.5,"kg_real":36.6,"kg_mmaa":0.0},{"vendedor":"Christian Chiselino","rubro":"UNTABLES","familia":"MANTEQUILLAIndividual","familia_label":"Mantequilla individual","canal":"SPM","kg_presu":217.3,"kg_real":596.6,"kg_mmaa":0.0},{"vendedor":"Christian Chiselino","rubro":"NUECES Y SEMILLAS","familia":"MIXIndividual","familia_label":"Mix individual","canal":"DISTRIBUIDOR","kg_presu":60.9,"kg_real":86.0,"kg_mmaa":0.0},{"vendedor":"Christian Chiselino","rubro":"NUECES Y SEMILLAS","familia":"MIXIndividual","familia_label":"Mix individual","canal":"SPM","kg_presu":41.9,"kg_real":102.0,"kg_mmaa":0.0},{"vendedor":"Christian Chiselino","rubro":"UNTABLES","familia":"PASTAFamiliar","familia_label":"Pasta familiar","canal":"DISTRIBUIDOR","kg_presu":56.4,"kg_real":15.1,"kg_mmaa":0.0},{"vendedor":"Christian Chiselino","rubro":"UNTABLES","familia":"PASTAFamiliar","familia_label":"Pasta familiar","canal":"SPM","kg_presu":84.7,"kg_real":171.4,"kg_mmaa":0.0},{"vendedor":"Christian Chiselino","rubro":"UNTABLES","familia":"PASTAIndividual","familia_label":"Pasta individual","canal":"DISTRIBUIDOR","kg_presu":944.4,"kg_real":18.3,"kg_mmaa":0.0},{"vendedor":"Christian Chiselino","rubro":"UNTABLES","familia":"PASTAIndividual","familia_label":"Pasta individual","canal":"SPM","kg_presu":1112.6,"kg_real":677.1,"kg_mmaa":0.0},{"vendedor":"Christian Chiselino","rubro":"MAN\u00cd","familia":"SABORIZADOSIndividual","familia_label":"Saborizados individual","canal":"DISTRIBUIDOR","kg_presu":557.8,"kg_real":30.6,"kg_mmaa":0.0},{"vendedor":"Christian Chiselino","rubro":"MAN\u00cd","familia":"SABORIZADOSIndividual","familia_label":"Saborizados individual","canal":"SPM","kg_presu":350.9,"kg_real":78.2,"kg_mmaa":0.0},{"vendedor":"Christian Chiselino","rubro":"MAN\u00cd","familia":"TOSTADOFamiliar","familia_label":"Tostado familiar","canal":"DISTRIBUIDOR","kg_presu":553.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Christian Chiselino","rubro":"MAN\u00cd","familia":"TOSTADOFamiliar","familia_label":"Tostado familiar","canal":"SPM","kg_presu":932.1,"kg_real":765.0,"kg_mmaa":0.0},{"vendedor":"Christian Chiselino","rubro":"MAN\u00cd","familia":"TOSTADOIndividual","familia_label":"Tostado individual","canal":"DISTRIBUIDOR","kg_presu":455.2,"kg_real":63.0,"kg_mmaa":0.0},{"vendedor":"Christian Chiselino","rubro":"MAN\u00cd","familia":"TOSTADOIndividual","familia_label":"Tostado individual","canal":"MAYORISTA","kg_presu":23.5,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Christian Chiselino","rubro":"MAN\u00cd","familia":"TOSTADOIndividual","familia_label":"Tostado individual","canal":"SPM","kg_presu":211.7,"kg_real":921.7,"kg_mmaa":0.0},{"vendedor":"Dardo Juarez (CC)","rubro":"MAN\u00cd","familia":"CROCANTEIndividual","familia_label":"Crocante individual","canal":"DISTRIBUIDOR","kg_presu":68.5,"kg_real":81.6,"kg_mmaa":0.0},{"vendedor":"Dardo Juarez (CC)","rubro":"MAN\u00cd","familia":"CROCANTEIndividual","familia_label":"Crocante individual","canal":"SPM","kg_presu":114.2,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Dardo Juarez (CC)","rubro":"MAN\u00cd","familia":"FRITOFamiliar","familia_label":"Frito familiar","canal":"DISTRIBUIDOR","kg_presu":150.5,"kg_real":33.6,"kg_mmaa":0.0},{"vendedor":"Dardo Juarez (CC)","rubro":"MAN\u00cd","familia":"FRITOFamiliar","familia_label":"Frito familiar","canal":"SPM","kg_presu":112.9,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Dardo Juarez (CC)","rubro":"MAN\u00cd","familia":"FRITOIndividual","familia_label":"Frito individual","canal":"DISTRIBUIDOR","kg_presu":456.3,"kg_real":50.4,"kg_mmaa":0.0},{"vendedor":"Dardo Juarez (CC)","rubro":"MAN\u00cd","familia":"FRITOIndividual","familia_label":"Frito individual","canal":"SPM","kg_presu":56.4,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Dardo Juarez (CC)","rubro":"CEREALES","familia":"GRANOLAFamiliar","familia_label":"Granola familiar","canal":"DISTRIBUIDOR","kg_presu":46.8,"kg_real":83.5,"kg_mmaa":0.0},{"vendedor":"Dardo Juarez (CC)","rubro":"CEREALES","familia":"GRANOLAFamiliar","familia_label":"Granola familiar","canal":"SPM","kg_presu":116.9,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Dardo Juarez (CC)","rubro":"CEREALES","familia":"GRANOLAINDIVIDUAL","familia_label":"Granola individual","canal":"DISTRIBUIDOR","kg_presu":0.0,"kg_real":19.6,"kg_mmaa":0.0},{"vendedor":"Dardo Juarez (CC)","rubro":"UNTABLES","familia":"MANTEQUILLAIndividual","familia_label":"Mantequilla individual","canal":"DISTRIBUIDOR","kg_presu":20.5,"kg_real":14.6,"kg_mmaa":0.0},{"vendedor":"Dardo Juarez (CC)","rubro":"UNTABLES","familia":"MANTEQUILLAIndividual","familia_label":"Mantequilla individual","canal":"SPM","kg_presu":49.2,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Dardo Juarez (CC)","rubro":"NUECES Y SEMILLAS","familia":"MIXIndividual","familia_label":"Mix individual","canal":"DISTRIBUIDOR","kg_presu":0.0,"kg_real":38.8,"kg_mmaa":0.0},{"vendedor":"Dardo Juarez (CC)","rubro":"NUECES Y SEMILLAS","familia":"MIXIndividual","familia_label":"Mix individual","canal":"MAYORISTA","kg_presu":72.6,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Dardo Juarez (CC)","rubro":"UNTABLES","familia":"PASTAFamiliar","familia_label":"Pasta familiar","canal":"DISTRIBUIDOR","kg_presu":22.6,"kg_real":10.1,"kg_mmaa":0.0},{"vendedor":"Dardo Juarez (CC)","rubro":"UNTABLES","familia":"PASTAIndividual","familia_label":"Pasta individual","canal":"DISTRIBUIDOR","kg_presu":49.2,"kg_real":7.3,"kg_mmaa":0.0},{"vendedor":"Dardo Juarez (CC)","rubro":"UNTABLES","familia":"PASTAIndividual","familia_label":"Pasta individual","canal":"SPM","kg_presu":49.2,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Dardo Juarez (CC)","rubro":"MAN\u00cd","familia":"SABORIZADOSIndividual","familia_label":"Saborizados individual","canal":"DISTRIBUIDOR","kg_presu":361.8,"kg_real":98.6,"kg_mmaa":0.0},{"vendedor":"Dardo Juarez (CC)","rubro":"MAN\u00cd","familia":"SABORIZADOSIndividual","familia_label":"Saborizados individual","canal":"SPM","kg_presu":22.8,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Dardo Juarez (CC)","rubro":"MAN\u00cd","familia":"TOSTADOFamiliar","familia_label":"Tostado familiar","canal":"DISTRIBUIDOR","kg_presu":42.3,"kg_real":21.0,"kg_mmaa":0.0},{"vendedor":"Dardo Juarez (CC)","rubro":"MAN\u00cd","familia":"TOSTADOFamiliar","familia_label":"Tostado familiar","canal":"SPM","kg_presu":37.6,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Dardo Juarez (CC)","rubro":"MAN\u00cd","familia":"TOSTADOIndividual","familia_label":"Tostado individual","canal":"DISTRIBUIDOR","kg_presu":263.7,"kg_real":96.9,"kg_mmaa":0.0},{"vendedor":"Dardo Juarez (CC)","rubro":"MAN\u00cd","familia":"TOSTADOIndividual","familia_label":"Tostado individual","canal":"SPM","kg_presu":82.1,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Gabriel Coronel","rubro":"TENTACI\u00d3N","familia":"CHOCOLATEIndividual","familia_label":"Chocolate individual","canal":"DISTRIBUIDOR","kg_presu":0.0,"kg_real":13.6,"kg_mmaa":0.0},{"vendedor":"Gabriel Coronel","rubro":"MAN\u00cd","familia":"CROCANTEIndividual","familia_label":"Crocante individual","canal":"DISTRIBUIDOR","kg_presu":0.0,"kg_real":142.8,"kg_mmaa":0.0},{"vendedor":"Gabriel Coronel","rubro":"MAN\u00cd","familia":"FRITOFamiliar","familia_label":"Frito familiar","canal":"DISTRIBUIDOR","kg_presu":0.0,"kg_real":50.4,"kg_mmaa":0.0},{"vendedor":"Gabriel Coronel","rubro":"MAN\u00cd","familia":"FRITOIndividual","familia_label":"Frito individual","canal":"DISTRIBUIDOR","kg_presu":0.0,"kg_real":87.0,"kg_mmaa":0.0},{"vendedor":"Gabriel Coronel","rubro":"MAN\u00cd","familia":"FRITOIndividual","familia_label":"Frito individual","canal":"MAYORISTA","kg_presu":3604.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Gabriel Coronel","rubro":"CEREALES","familia":"GRANOLAFamiliar","familia_label":"Granola familiar","canal":"DISTRIBUIDOR","kg_presu":0.0,"kg_real":104.4,"kg_mmaa":0.0},{"vendedor":"Gabriel Coronel","rubro":"CEREALES","familia":"GRANOLAGranel","familia_label":"Granola granel","canal":"B2B","kg_presu":0.0,"kg_real":324.0,"kg_mmaa":0.0},{"vendedor":"Gabriel Coronel","rubro":"CEREALES","familia":"GRANOLAGranel","familia_label":"Granola granel","canal":"SPM","kg_presu":4500.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Gabriel Coronel","rubro":"CEREALES","familia":"GRANOLAINDIVIDUAL","familia_label":"Granola individual","canal":"DISTRIBUIDOR","kg_presu":0.0,"kg_real":29.4,"kg_mmaa":0.0},{"vendedor":"Gabriel Coronel","rubro":"UNTABLES","familia":"MANTEQUILLAIndividual","familia_label":"Mantequilla individual","canal":"DISTRIBUIDOR","kg_presu":0.0,"kg_real":18.3,"kg_mmaa":0.0},{"vendedor":"Gabriel Coronel","rubro":"UNTABLES","familia":"PASTAIndividual","familia_label":"Pasta individual","canal":"DISTRIBUIDOR","kg_presu":0.0,"kg_real":54.9,"kg_mmaa":0.0},{"vendedor":"Gabriel Coronel","rubro":"MAN\u00cd","familia":"SABORIZADOSIndividual","familia_label":"Saborizados individual","canal":"DISTRIBUIDOR","kg_presu":0.0,"kg_real":61.2,"kg_mmaa":0.0},{"vendedor":"Gabriel Coronel","rubro":"MAN\u00cd","familia":"TOSTADOFamiliar","familia_label":"Tostado familiar","canal":"DISTRIBUIDOR","kg_presu":0.0,"kg_real":25.2,"kg_mmaa":0.0},{"vendedor":"Gabriel Coronel","rubro":"MAN\u00cd","familia":"TOSTADOIndividual","familia_label":"Tostado individual","canal":"DISTRIBUIDOR","kg_presu":0.0,"kg_real":46.5,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"TENTACI\u00d3N","familia":"CHOCOLATEIndividual","familia_label":"Chocolate individual","canal":"DISTRIBUIDOR","kg_presu":314.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"TENTACI\u00d3N","familia":"CHOCOLATEIndividual","familia_label":"Chocolate individual","canal":"SPM","kg_presu":131.0,"kg_real":37.4,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"MAN\u00cd","familia":"CROCANTEFamiliar","familia_label":"Crocante familiar","canal":"SPM","kg_presu":475.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"MAN\u00cd","familia":"CROCANTEIndividual","familia_label":"Crocante individual","canal":"DIGITAL","kg_presu":0.0,"kg_real":78.2,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"MAN\u00cd","familia":"CROCANTEIndividual","familia_label":"Crocante individual","canal":"DISTRIBUIDOR","kg_presu":1080.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"MAN\u00cd","familia":"CROCANTEIndividual","familia_label":"Crocante individual","canal":"MAYORISTA","kg_presu":441.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"MAN\u00cd","familia":"CROCANTEIndividual","familia_label":"Crocante individual","canal":"SPM","kg_presu":1897.0,"kg_real":1397.4,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"MAN\u00cd","familia":"FRITOFamiliar","familia_label":"Frito familiar","canal":"DIGITAL","kg_presu":0.0,"kg_real":852.6,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"MAN\u00cd","familia":"FRITOFamiliar","familia_label":"Frito familiar","canal":"DISTRIBUIDOR","kg_presu":5651.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"MAN\u00cd","familia":"FRITOFamiliar","familia_label":"Frito familiar","canal":"MAYORISTA","kg_presu":1449.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"MAN\u00cd","familia":"FRITOFamiliar","familia_label":"Frito familiar","canal":"SPM","kg_presu":3081.0,"kg_real":4457.3,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"MAN\u00cd","familia":"FRITOIndividual","familia_label":"Frito individual","canal":"DIGITAL","kg_presu":0.0,"kg_real":281.4,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"MAN\u00cd","familia":"FRITOIndividual","familia_label":"Frito individual","canal":"DISTRIBUIDOR","kg_presu":3644.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"MAN\u00cd","familia":"FRITOIndividual","familia_label":"Frito individual","canal":"MAYORISTA","kg_presu":365.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"MAN\u00cd","familia":"FRITOIndividual","familia_label":"Frito individual","canal":"SPM","kg_presu":11101.0,"kg_real":5662.8,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"CEREALES","familia":"GRANOLAFamiliar","familia_label":"Granola familiar","canal":"DIGITAL","kg_presu":0.0,"kg_real":2373.4,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"CEREALES","familia":"GRANOLAFamiliar","familia_label":"Granola familiar","canal":"DISTRIBUIDOR","kg_presu":16853.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"CEREALES","familia":"GRANOLAFamiliar","familia_label":"Granola familiar","canal":"MAYORISTA","kg_presu":1764.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"CEREALES","familia":"GRANOLAFamiliar","familia_label":"Granola familiar","canal":"SPM","kg_presu":34211.0,"kg_real":34835.3,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"CEREALES","familia":"GRANOLAINDIVIDUAL","familia_label":"Granola individual","canal":"DIGITAL","kg_presu":0.0,"kg_real":44.1,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"CEREALES","familia":"GRANOLAINDIVIDUAL","familia_label":"Granola individual","canal":"SPM","kg_presu":270.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"UNTABLES","familia":"MANTEQUILLAIndividual","familia_label":"Mantequilla individual","canal":"DIGITAL","kg_presu":0.0,"kg_real":153.7,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"UNTABLES","familia":"MANTEQUILLAIndividual","familia_label":"Mantequilla individual","canal":"DISTRIBUIDOR","kg_presu":1181.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"UNTABLES","familia":"MANTEQUILLAIndividual","familia_label":"Mantequilla individual","canal":"MAYORISTA","kg_presu":159.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"UNTABLES","familia":"MANTEQUILLAIndividual","familia_label":"Mantequilla individual","canal":"SPM","kg_presu":790.0,"kg_real":688.1,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"NUECES Y SEMILLAS","familia":"MIXIndividual","familia_label":"Mix individual","canal":"MAYORISTA","kg_presu":233.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"NUECES Y SEMILLAS","familia":"MIXIndividual","familia_label":"Mix individual","canal":"SPM","kg_presu":484.0,"kg_real":289.0,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"UNTABLES","familia":"PASTAFamiliar","familia_label":"Pasta familiar","canal":"DIGITAL","kg_presu":0.0,"kg_real":85.7,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"UNTABLES","familia":"PASTAFamiliar","familia_label":"Pasta familiar","canal":"MAYORISTA","kg_presu":168.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"UNTABLES","familia":"PASTAFamiliar","familia_label":"Pasta familiar","canal":"SPM","kg_presu":2016.0,"kg_real":2520.0,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"UNTABLES","familia":"PASTAIndividual","familia_label":"Pasta individual","canal":"DIGITAL","kg_presu":0.0,"kg_real":926.0,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"UNTABLES","familia":"PASTAIndividual","familia_label":"Pasta individual","canal":"DISTRIBUIDOR","kg_presu":2473.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"UNTABLES","familia":"PASTAIndividual","familia_label":"Pasta individual","canal":"MAYORISTA","kg_presu":314.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"UNTABLES","familia":"PASTAIndividual","familia_label":"Pasta individual","canal":"SPM","kg_presu":3330.0,"kg_real":3451.4,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"MAN\u00cd","familia":"SABORIZADOSIndividual","familia_label":"Saborizados individual","canal":"DIGITAL","kg_presu":0.0,"kg_real":30.6,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"MAN\u00cd","familia":"SABORIZADOSIndividual","familia_label":"Saborizados individual","canal":"DISTRIBUIDOR","kg_presu":1312.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"MAN\u00cd","familia":"SABORIZADOSIndividual","familia_label":"Saborizados individual","canal":"MAYORISTA","kg_presu":248.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"MAN\u00cd","familia":"SABORIZADOSIndividual","familia_label":"Saborizados individual","canal":"SPM","kg_presu":6801.0,"kg_real":2222.0,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"MAN\u00cd","familia":"TOSTADOFamiliar","familia_label":"Tostado familiar","canal":"DIGITAL","kg_presu":0.0,"kg_real":54.6,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"MAN\u00cd","familia":"TOSTADOFamiliar","familia_label":"Tostado familiar","canal":"DISTRIBUIDOR","kg_presu":3586.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"MAN\u00cd","familia":"TOSTADOFamiliar","familia_label":"Tostado familiar","canal":"MAYORISTA","kg_presu":571.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"MAN\u00cd","familia":"TOSTADOFamiliar","familia_label":"Tostado familiar","canal":"SPM","kg_presu":1958.0,"kg_real":3819.8,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"MAN\u00cd","familia":"TOSTADOIndividual","familia_label":"Tostado individual","canal":"DIGITAL","kg_presu":0.0,"kg_real":353.2,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"MAN\u00cd","familia":"TOSTADOIndividual","familia_label":"Tostado individual","canal":"DISTRIBUIDOR","kg_presu":5157.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"MAN\u00cd","familia":"TOSTADOIndividual","familia_label":"Tostado individual","canal":"MAYORISTA","kg_presu":377.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro Bugianesi","rubro":"MAN\u00cd","familia":"TOSTADOIndividual","familia_label":"Tostado individual","canal":"SPM","kg_presu":11984.0,"kg_real":4459.6,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"TENTACI\u00d3N","familia":"CHOCOLATEIndividual","familia_label":"Chocolate individual","canal":"DISTRIBUIDOR","kg_presu":113.2,"kg_real":54.4,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"TENTACI\u00d3N","familia":"CHOCOLATEIndividual","familia_label":"Chocolate individual","canal":"SPM","kg_presu":134.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"MAN\u00cd","familia":"CROCANTEIndividual","familia_label":"Crocante individual","canal":"DIRECTOS","kg_presu":0.0,"kg_real":17.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"MAN\u00cd","familia":"CROCANTEIndividual","familia_label":"Crocante individual","canal":"DISTRIBUIDOR","kg_presu":846.7,"kg_real":506.6,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"MAN\u00cd","familia":"CROCANTEIndividual","familia_label":"Crocante individual","canal":"MAYORISTA","kg_presu":187.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"MAN\u00cd","familia":"CROCANTEIndividual","familia_label":"Crocante individual","canal":"SPM","kg_presu":537.5,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"MAN\u00cd","familia":"CROCANTEIndividual","familia_label":"Crocante individual","canal":"TRADICIONAL","kg_presu":114.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"MAN\u00cd","familia":"FRITOFamiliar","familia_label":"Frito familiar","canal":"DIGITAL","kg_presu":260.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"MAN\u00cd","familia":"FRITOFamiliar","familia_label":"Frito familiar","canal":"DIRECTOS","kg_presu":0.0,"kg_real":144.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"MAN\u00cd","familia":"FRITOFamiliar","familia_label":"Frito familiar","canal":"DISTRIBUIDOR","kg_presu":1037.2,"kg_real":247.2,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"MAN\u00cd","familia":"FRITOFamiliar","familia_label":"Frito familiar","canal":"MAYORISTA","kg_presu":10.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"MAN\u00cd","familia":"FRITOFamiliar","familia_label":"Frito familiar","canal":"SPM","kg_presu":532.6,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"MAN\u00cd","familia":"FRITOIndividual","familia_label":"Frito individual","canal":"DIGITAL","kg_presu":90.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"MAN\u00cd","familia":"FRITOIndividual","familia_label":"Frito individual","canal":"DIRECTOS","kg_presu":0.0,"kg_real":84.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"MAN\u00cd","familia":"FRITOIndividual","familia_label":"Frito individual","canal":"DISTRIBUIDOR","kg_presu":821.5,"kg_real":483.5,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"MAN\u00cd","familia":"FRITOIndividual","familia_label":"Frito individual","canal":"MAYORISTA","kg_presu":234.0,"kg_real":93.6,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"MAN\u00cd","familia":"FRITOIndividual","familia_label":"Frito individual","canal":"SPM","kg_presu":358.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"CEREALES","familia":"GRANOLAFamiliar","familia_label":"Granola familiar","canal":"DIGITAL","kg_presu":382.2,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"CEREALES","familia":"GRANOLAFamiliar","familia_label":"Granola familiar","canal":"DISTRIBUIDOR","kg_presu":1195.2,"kg_real":306.2,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"CEREALES","familia":"GRANOLAFamiliar","familia_label":"Granola familiar","canal":"MAYORISTA","kg_presu":203.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"CEREALES","familia":"GRANOLAFamiliar","familia_label":"Granola familiar","canal":"SPM","kg_presu":310.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"CEREALES","familia":"GRANOLAINDIVIDUAL","familia_label":"Granola individual","canal":"DISTRIBUIDOR","kg_presu":364.7,"kg_real":53.9,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"CEREALES","familia":"GRANOLAINDIVIDUAL","familia_label":"Granola individual","canal":"MAYORISTA","kg_presu":0.0,"kg_real":245.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"UNTABLES","familia":"MANTEQUILLAIndividual","familia_label":"Mantequilla individual","canal":"DISTRIBUIDOR","kg_presu":646.5,"kg_real":106.1,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"UNTABLES","familia":"MANTEQUILLAIndividual","familia_label":"Mantequilla individual","canal":"MAYORISTA","kg_presu":229.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"UNTABLES","familia":"MANTEQUILLAIndividual","familia_label":"Mantequilla individual","canal":"SPM","kg_presu":136.6,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"NUECES Y SEMILLAS","familia":"MIXFamiliar","familia_label":"Mix familiar","canal":"DISTRIBUIDOR","kg_presu":326.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"NUECES Y SEMILLAS","familia":"MIXIndividual","familia_label":"Mix individual","canal":"DIGITAL","kg_presu":340.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"NUECES Y SEMILLAS","familia":"MIXIndividual","familia_label":"Mix individual","canal":"DISTRIBUIDOR","kg_presu":1640.0,"kg_real":124.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"NUECES Y SEMILLAS","familia":"MIXIndividual","familia_label":"Mix individual","canal":"MAYORISTA","kg_presu":0.0,"kg_real":590.8,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"UNTABLES","familia":"PASTAFamiliar","familia_label":"Pasta familiar","canal":"DISTRIBUIDOR","kg_presu":58.3,"kg_real":110.9,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"UNTABLES","familia":"PASTAFamiliar","familia_label":"Pasta familiar","canal":"SPM","kg_presu":75.4,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"UNTABLES","familia":"PASTAIndividual","familia_label":"Pasta individual","canal":"DISTRIBUIDOR","kg_presu":1304.3,"kg_real":314.8,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"UNTABLES","familia":"PASTAIndividual","familia_label":"Pasta individual","canal":"MAYORISTA","kg_presu":470.5,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"UNTABLES","familia":"PASTAIndividual","familia_label":"Pasta individual","canal":"SPM","kg_presu":428.2,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"MAN\u00cd","familia":"SABORIZADOSIndividual","familia_label":"Saborizados individual","canal":"DIGITAL","kg_presu":292.8,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"MAN\u00cd","familia":"SABORIZADOSIndividual","familia_label":"Saborizados individual","canal":"DIRECTOS","kg_presu":119.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"MAN\u00cd","familia":"SABORIZADOSIndividual","familia_label":"Saborizados individual","canal":"DISTRIBUIDOR","kg_presu":1109.9,"kg_real":435.2,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"MAN\u00cd","familia":"SABORIZADOSIndividual","familia_label":"Saborizados individual","canal":"MAYORISTA","kg_presu":138.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"MAN\u00cd","familia":"SABORIZADOSIndividual","familia_label":"Saborizados individual","canal":"SPM","kg_presu":116.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"MAN\u00cd","familia":"SABORIZADOSIndividual","familia_label":"Saborizados individual","canal":"TRADICIONAL","kg_presu":114.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"MAN\u00cd","familia":"TOSTADOFamiliar","familia_label":"Tostado familiar","canal":"DIGITAL","kg_presu":185.2,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"MAN\u00cd","familia":"TOSTADOFamiliar","familia_label":"Tostado familiar","canal":"DIRECTOS","kg_presu":0.0,"kg_real":48.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"MAN\u00cd","familia":"TOSTADOFamiliar","familia_label":"Tostado familiar","canal":"DISTRIBUIDOR","kg_presu":690.1,"kg_real":125.8,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"MAN\u00cd","familia":"TOSTADOFamiliar","familia_label":"Tostado familiar","canal":"SPM","kg_presu":124.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"MAN\u00cd","familia":"TOSTADOIndividual","familia_label":"Tostado individual","canal":"DIGITAL","kg_presu":228.2,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"MAN\u00cd","familia":"TOSTADOIndividual","familia_label":"Tostado individual","canal":"DIRECTOS","kg_presu":0.0,"kg_real":84.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"MAN\u00cd","familia":"TOSTADOIndividual","familia_label":"Tostado individual","canal":"DISTRIBUIDOR","kg_presu":1563.1,"kg_real":548.9,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"MAN\u00cd","familia":"TOSTADOIndividual","familia_label":"Tostado individual","canal":"MAYORISTA","kg_presu":279.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"MAN\u00cd","familia":"TOSTADOIndividual","familia_label":"Tostado individual","canal":"SPM","kg_presu":300.0,"kg_real":0.0,"kg_mmaa":0.0},{"vendedor":"Leandro G\u00f3mez","rubro":"MAN\u00cd","familia":"TOSTADOIndividual","familia_label":"Tostado individual","canal":"TRADICIONAL","kg_presu":25.0,"kg_real":0.0,"kg_mmaa":0.0}];
+
+const FERIADOS=['2026-04-02','2026-04-03'];
+const DIAS_LAB_TOTAL=20;
+const RUBROS_ORDER=['MANÍ','NUECES Y SEMILLAS','UNTABLES','CEREALES','TENTACIÓN'];
+const RUBRO_COLORS={'MANÍ':'#185FA5','NUECES Y SEMILLAS':'#639922','UNTABLES':'#BA7517','CEREALES':'#534AB7','TENTACIÓN':'#993556'};
+
+function esDiaLaboral(f){const d=new Date(f+'T12:00:00');if(d.getDay()===0||d.getDay()===6)return false;if(FERIADOS.includes(f))return false;return true;}
+function diasLaboralesHasta(fechaStr){const dia=parseInt(fechaStr.split('-')[2]);let c=0;for(let i=1;i<=dia;i++){const f='2026-04-'+String(i).padStart(2,'0');if(esDiaLaboral(f))c++;}return c;}
+
+const fmtN=v=>Math.round(Math.abs(v)).toLocaleString('es-AR');
+const fmtKg=v=>{const a=Math.abs(v);return a>=1000?(v<0?'-':'')+(a/1000).toFixed(1)+'t':(v<0?'-':'')+Math.round(a)+'kg';};
+const fmtPct=v=>v===null||isNaN(v)||!isFinite(v)?'—':Math.round(v)+'%';
+
+function pctCol(pct,meta){if(pct===null||!isFinite(pct))return{c:'#888',bg:'#f0efe8'};const d=pct-meta;if(d>=0)return{c:'#3B6D11',bg:'#EAF3DE'};if(d>-15)return{c:'#BA7517',bg:'#FAEEDA'};return{c:'#A32D2D',bg:'#FCEBEB'};}
+
+// Populate selects
+const vendedores=['Alberto Sukiassian','Alfredo Cardozo','Christian Chiselino','Dardo Juarez (CC)','Gabriel Coronel','Leandro Bugianesi','Leandro Gómez'];
+const canales=['B2B','DIGITAL','DIRECTOS','DISTRIBUIDOR','MAYORISTA','SPM','TRADICIONAL'];
+const sv=document.getElementById('filtroVendedor');
+const sc=document.getElementById('filtroCanal');
+vendedores.forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;sv.appendChild(o);});
+canales.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;sc.appendChild(o);});
+
+let chartF=null, chartD=null;
+
+function getFiltered(){
+  const v=sv.value, c=sc.value;
+  return RAW.filter(r=>(v==='TODOS'||r.vendedor===v)&&(c==='TODOS'||r.canal===c));
+}
+
+function agregaPorFamilia(data){
+  const map={};
+  data.forEach(r=>{
+    const k=r.rubro+'|||'+r.familia;
+    if(!map[k])map[k]={rubro:r.rubro,familia:r.familia,familia_label:r.familia_label,kg_presu:0,kg_real:0};
+    map[k].kg_presu+=r.kg_presu;
+    map[k].kg_real+=r.kg_real;
+  });
+  return Object.values(map);
+}
+
+function renderMetrics(data, meta){
+  const tp=data.reduce((a,r)=>a+r.kg_presu,0);
+  const tr=data.reduce((a,r)=>a+r.kg_real,0);
+  const tpDia=tp*meta/100;
+  const pct=tpDia>0?tr/tpDia*100:null;
+  const faltan=Math.max(0,tpDia-tr);
+  const {c,bg}=pctCol(pct,meta);
+  document.getElementById('metrics-total').innerHTML=`
+    <div class="metric"><div class="metric-label">KG real</div><div class="metric-value">${fmtKg(tr)}</div><div class="metric-sub">acumulado</div></div>
+    <div class="metric"><div class="metric-label">KG presupuesto total</div><div class="metric-value">${fmtKg(tp)}</div><div class="metric-sub">mes completo</div></div>
+    <div class="metric"><div class="metric-label">% al día</div><div class="metric-value" style="color:${c}">${fmtPct(pct)}</div><div class="metric-sub"><span class="badge" style="background:${bg};color:${c}">meta ${Math.round(meta)}%</span></div></div>
+    <div class="metric"><div class="metric-label">Falta al día</div><div class="metric-value">${fmtKg(faltan)}</div><div class="metric-sub">para cumplir ritmo</div></div>`;
+}
+
+function renderTabla(data, meta){
+  const fams=agregaPorFamilia(data);
+  const byRubro={};
+  fams.forEach(f=>{if(!byRubro[f.rubro])byRubro[f.rubro]=[];byRubro[f.rubro].push(f);});
+  const rows=[];
+  let gtPresu=0,gtReal=0;
+  RUBROS_ORDER.forEach(rubro=>{
+    const list=byRubro[rubro];
+    if(!list||list.length===0)return;
+    rows.push(`<tr class="cat-header"><td colspan="7">${rubro}</td></tr>`);
+    let stP=0,stR=0;
+    list.sort((a,b)=>a.familia_label.localeCompare(b.familia_label)).forEach(f=>{
+      const pDia=f.kg_presu*meta/100;
+      const pct=pDia>0?f.kg_real/pDia*100:f.kg_real>0?999:null;
+      const faltan=Math.max(0,pDia-f.kg_real);
+      const {c,bg}=pctCol(pct,meta);
+      rows.push(`<tr>
+        <td></td>
+        <td>${f.familia_label}</td>
+        <td>${fmtN(f.kg_presu)}</td>
+        <td>${fmtN(f.kg_presu*meta/100)}</td>
+        <td>${fmtN(f.kg_real)}</td>
+        <td><span class="badge" style="background:${bg};color:${c}">${fmtPct(pct)}</span></td>
+        <td>${fmtN(faltan)}</td>
+      </tr>`);
+      stP+=f.kg_presu; stR+=f.kg_real;
+    });
+    const stPDia=stP*meta/100;
+    const stPct=stPDia>0?stR/stPDia*100:null;
+    const stF=Math.max(0,stPDia-stR);
+    const {c:sc2,bg:sb}=pctCol(stPct,meta);
+    rows.push(`<tr class="sub-row">
+      <td></td><td>Subtotal ${rubro}</td>
+      <td>${fmtN(stP)}</td><td>${fmtN(stPDia)}</td><td>${fmtN(stR)}</td>
+      <td><span class="badge" style="background:${sb};color:${sc2}">${fmtPct(stPct)}</span></td>
+      <td>${fmtN(stF)}</td>
+    </tr>`);
+    gtPresu+=stP; gtReal+=stR;
+  });
+  const gtPDia=gtPresu*meta/100;
+  const gtPct=gtPDia>0?gtReal/gtPDia*100:null;
+  const gtF=Math.max(0,gtPDia-gtReal);
+  const {c:gc,bg:gb}=pctCol(gtPct,meta);
+  rows.push(`<tr class="total-row">
+    <td></td><td>TOTAL GENERAL</td>
+    <td>${fmtN(gtPresu)}</td><td>${fmtN(gtPDia)}</td><td>${fmtN(gtReal)}</td>
+    <td><span class="badge" style="background:${gb};color:${gc}">${fmtPct(gtPct)}</span></td>
+    <td>${fmtN(gtF)}</td>
+  </tr>`);
+  document.getElementById('tabla-body').innerHTML=rows.join('');
+}
+
+function renderCharts(data, meta){
+  const fams=agregaPorFamilia(data);
+  const byRubro={};
+  fams.forEach(f=>{if(!byRubro[f.rubro])byRubro[f.rubro]={real:0,presuDia:0};byRubro[f.rubro].real+=f.kg_real;byRubro[f.rubro].presuDia+=f.kg_presu*meta/100;});
+  const rubros=RUBROS_ORDER.filter(r=>byRubro[r]);
+  const reales=rubros.map(r=>Math.round(byRubro[r].real));
+  const presusDia=rubros.map(r=>Math.round(byRubro[r].presuDia));
+  const cols=rubros.map(r=>RUBRO_COLORS[r]||'#888');
+
+  if(chartF){chartF.destroy();chartF=null;}
+  if(chartD){chartD.destroy();chartD=null;}
+
+  chartF=new Chart(document.getElementById('chartFamilias'),{
+    type:'bar',
+    data:{labels:rubros,datasets:[
+      {label:'Real',data:reales,backgroundColor:cols,borderRadius:3},
+      {label:'Presu al día',data:presusDia,backgroundColor:cols.map(c=>c+'44'),borderRadius:3,borderWidth:1.5,borderColor:cols}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{font:{size:11},boxWidth:10}}},
+      scales:{y:{ticks:{callback:v=>fmtKg(v)}}}}
+  });
+
+  const totalReal=reales.reduce((a,v)=>a+v,0);
+  chartD=new Chart(document.getElementById('chartDonut'),{
+    type:'doughnut',
+    data:{labels:rubros,datasets:[{data:reales,backgroundColor:cols,borderWidth:1}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,position:'bottom',labels:{font:{size:11},boxWidth:10}},
+        tooltip:{callbacks:{label:ctx=>{const pct=(ctx.parsed/totalReal*100).toFixed(1);return ` ${ctx.label}: ${fmtKg(ctx.parsed)} (${pct}%)`;}}}}
+    }
+  });
+}
+
+function getTitulo(){
+  const v=sv.value, c=sc.value;
+  let t='Avance por categoría y familia — KG';
+  if(v!=='TODOS')t+=` · ${v}`;
+  if(c!=='TODOS')t+=` · Canal ${c}`;
+  return t;
+}
+
+function refresh(){
+  const fecha=document.getElementById('fechaVenta').value;
+  if(!fecha)return;
+  const diasLab=diasLaboralesHasta(fecha);
+  const meta=diasLab/DIAS_LAB_TOTAL*100;
+  const d=parseInt(fecha.split('-')[2]);
+  document.getElementById('dateInfo').innerHTML=`<strong>${d} de abril</strong> &nbsp;·&nbsp; ${diasLab}/${DIAS_LAB_TOTAL} días laborables &nbsp;·&nbsp; Meta: <strong>${meta.toFixed(1)}%</strong>`;
+  document.getElementById('footer-fecha').textContent=`${d} de abril de 2026`;
+  const filtered=getFiltered();
+  renderMetrics(filtered,meta);
+  renderTabla(filtered,meta);
+  renderCharts(filtered,meta);
+  document.getElementById('tabla-titulo').textContent=getTitulo();
+}
+
+document.getElementById('fechaVenta').addEventListener('change',refresh);
+document.getElementById('filtroVendedor').addEventListener('change',refresh);
+document.getElementById('filtroCanal').addEventListener('change',refresh);
+refresh();
+</script>
+</body>
+</html>
